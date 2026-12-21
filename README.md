@@ -80,6 +80,20 @@ Numbers
 Settings are kept in %APPDATA%\FightingGameDataViewer\FightingGameDataViewer\.
 
 
+## Roadmap
+
+Planned, not started yet:
+
+- Stages: CPS2 background layers as PNG, and MvC2's 3D stages
+- Select screen, menus and fonts
+- Which frame and character plays each sound in the older games
+- Reading the older games' code to link more moves to their attack rows
+- "Probable" merges of the same move across games by close hit values
+- More games: KOF, all CPS2, CPS3 and NAOMI fighters, Samurai Shodown, The Last Blade, Art of Fighting,
+  Fatal Fury, Power Instinct, Rage of the Dragons, NeoGeo Battle Coliseum, SVC Chaos, SFA3 MAX, Breakers,
+  Daraku Tenshi (maybe), Aggressors of Dark Kombat, World Heroes, Kizuna Encounter, Karnov's Revenge;
+  the 2D Arc System Works games (Guilty Gear, BlazBlue and the rest); maybe DBZ Extreme Butoden and the One Piece game
+
 ## No game files here
 
 This repository has no ROMs, sprites or other game data. The program reads everything from
