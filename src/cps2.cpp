@@ -5,6 +5,7 @@
 #include <cstring>
 #include <algorithm>
 #include <set>
+#include <map>
 
 struct CpsCfg {
 	const char *key, *title, *json, *set, *gfx;
@@ -20,7 +21,7 @@ struct CpsCfg {
 	uint32_t hit_list;          // attack row pointers, u32 per character id, 32-byte rows
 };
 
-static const char *const n_mvc1[] = { "(id 0, unused)", "War Machine", "Captain America", "Hulk", "Wolverine", "Gambit", "Venom", "Spider-Man",
+static const char *const n_mvc1[] = { "Special partners", "War Machine", "Captain America", "Hulk", "Wolverine", "Gambit", "Venom", "Spider-Man",
 	"Roll", "Ryu", "Captain Commando", "Chun-Li", "Jin", "Zangief", "Strider Hiryu", "Morrigan", "Mega Man", "Onslaught",
 	"Red Venom", "Orange Hulk", "Gold War Machine", "Shadow Lady", "Lilith" };
 static const char *const n_xvsf[] = { "Wolverine", "Cyclops", "Storm", "Rogue", "Gambit", "Sabretooth", "Juggernaut", "Magneto", "Apocalypse",
@@ -32,6 +33,13 @@ static const char *const n_msh[] = { "Spider-Man", "Captain America", "Hulk", "I
 	"Juggernaut", "Magneto", "Dr. Doom", "Thanos", "Anita" };
 static const char *const n_cota[] = { "Wolverine", "Psylocke", "Colossus", "Cyclops", "Storm", "Iceman", "Spiral", "Silver Samurai", "Omega Red",
 	"Sentinel", "Juggernaut", "Magneto", "Akuma" };
+
+// MvC1 special partners by animation group (id 0). Names with "?" are guesses from the sprites.
+static const char *const partner_names[] = { "Ton-Pooh?", "Juggernaut", "Magneto", "Psylocke?", "Cyclops", "Colossus", "Unknown Soldier",
+	"Lou?", "Arthur", "Saki?", "Michelle Heart", "Thor", "Storm", "Rogue", "Iceman", "Pure & Fur?", "U.S. Agent", "Devilot?",
+	"partner 18 (orange dome)", "Jubilee", "Shadow?", "Sentinel", "partner 22 (black copy of 0)" };
+// their tile banks (picked by how well tiles join, checked by eye; the seam test got 6 and 14 wrong)
+static const int partner_banks[] = { 2, 1, 2, 2, 3, 2, 1, 2, 2, 1, 2, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 2, 0 };
 
 static const CpsCfg cfgs[] = {
 	{ "mvc1", "Marvel vs. Capcom (CPS2)", "MvC1", "mvsc", "mvc", { "mvce.03a", "mvce.04a", "mvc.05a", "mvc.06a", "mvc.07", "mvc.08", "mvc.09", "mvc.10" },
@@ -225,6 +233,19 @@ public:
 		}
 		int i = 0;
 		for (auto s : sprs) { c.sprites.push_back(s); c.sprite_no[s] = i++; }
+		if (is_partners(c)) {
+			partner_grp_bank.clear();
+			for (int g = 0; g < (int)c.groups.size(); g++) {
+				auto &G = c.groups[g];
+				G.name = g < (int)(sizeof partner_names / sizeof *partner_names) ? partner_names[g] : "partner " + std::to_string(g);
+				int b = g < (int)(sizeof partner_banks / sizeof *partner_banks) ? partner_banks[g] << 13 : partner_bank(G);
+				partner_grp_bank.push_back(b);
+				for (auto &a : G.anims) for (auto &f : a.frames) if (f.has_spr) spr_bank[f.spr] = b;
+			}
+			c.npal = 2 * (int)c.groups.size();
+			for (auto &G : c.groups) { c.pal_names.push_back(G.name + " P1"); c.pal_names.push_back(G.name + " P2"); }
+			return true;
+		}
 		// costumes: the palette table's entries are packed, so the gap to the next one says how many
 		uint32_t pa = u32(C.pal + 4 * c.id), pn = u32(C.pal + 4 * (c.id + 1));
 		int np = (pn > pa) ? (int)((pn - pa + C.pal_stride - 32 * C.pal_lines) / C.pal_stride) : 2;
@@ -274,10 +295,52 @@ public:
 		return u16(C.bank + id * 2);
 	}
 
+	// MvC1's id 0 holds the special partners: one animation group each, their own colours
+	// (palette table entry 89 + group; the game puts them in lines 6-8) and their own tile bank (picked by look, see partner_bank)
+	bool is_partners(const Character &c) const { return C.mvc1_groups && c.id == 0; }
+	std::map<uint32_t, int> spr_bank;
+	std::vector<int> partner_grp_bank;
+
 	bool render(Character &c, uint32_t sp, Image8 &out) override {
+		int yb = bank(c.id), pb = C.pbase;
+		if (is_partners(c)) { auto it = spr_bank.find(sp); if (it != spr_bank.end()) yb = it->second; }
+		return render_yb(sp, yb, pb, out);
+	}
+
+	// how well neighbouring tiles of a sprite's blocks join up with tile bank yb (wrong banks give unrelated tiles)
+	int tpx(size_t code, int x, int y) const {
+		if (code >= gfx.size() / 128) return -1;
+		const uint8_t *bb = &gfx[code * 128 + 8 * y + (x >> 3) * 4]; int m = 0x80 >> (x & 7);
+		return ((bb[3] & m) ? 8 : 0) | ((bb[2] & m) ? 4 : 0) | ((bb[1] & m) ? 2 : 0) | ((bb[0] & m) ? 1 : 0);
+	}
+	void seam_score(uint32_t sp, int yb, long &same, long &tot) {
+		for (auto &p : pieces(sp)) {
+			int nx = ((p.attr >> 8) & 15) + 1, ny = ((p.attr >> 12) & 15) + 1;
+			int base = p.code + ((yb & 0x6000) << 3);
+			auto code = [&](int i, int j) { return (size_t)((base & ~0xf) + ((base + i) & 0xf) + 16 * j); };
+			for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) {
+				for (int k = 0; k < 16; k++) {
+					if (i + 1 < nx) { int a = tpx(code(i, j), 15, k), b = tpx(code(i + 1, j), 0, k); if (a < 0 || b < 0) { tot++; continue; } if (a != 15 || b != 15) { tot++; if (a == b || (a != 15 && b != 15 && abs(a - b) <= 2)) same++; } }
+					if (j + 1 < ny) { int a = tpx(code(i, j), k, 15), b = tpx(code(i, j + 1), k, 0); if (a < 0 || b < 0) { tot++; continue; } if (a != 15 || b != 15) { tot++; if (a == b || (a != 15 && b != 15 && abs(a - b) <= 2)) same++; } }
+				}
+			}
+		}
+	}
+
+	int partner_bank(const Group &G) {
+		std::vector<uint32_t> ss;
+		for (auto &a : G.anims) for (auto &f : a.frames) if (f.has_spr && std::find(ss.begin(), ss.end(), f.spr) == ss.end()) ss.push_back(f.spr);
+		if (ss.size() > 12) ss.resize(12);
+		double best = -1; int bb = 0; double sc[4];
+		for (int b = 0; b < 4; b++) { long same = 0, tot = 0; for (auto sp : ss) seam_score(sp, b << 13, same, tot); sc[b] = tot ? (double)same / tot : 0; if (sc[b] > best) { best = sc[b]; bb = b; } }
+		return bb << 13;
+	}
+
+	int pal_for_group(Character &c, int grp) override { return is_partners(c) ? grp * 2 : -1; }
+
+	bool render_yb(uint32_t sp, int yb, int pbase, Image8 &out) {
 		auto ps = pieces(sp);
 		if (ps.empty()) { out = Image8(); out.w = out.h = 1; out.px.assign(1, 0); return true; }
-		int yb = bank(c.id);
 		int x0 = 1 << 30, y0 = 1 << 30, x1 = -(1 << 30), y1 = -(1 << 30);
 		for (auto &p : ps) {
 			int nx = ((p.attr >> 8) & 15) + 1, ny = ((p.attr >> 12) & 15) + 1;
@@ -289,7 +352,7 @@ public:
 			int nx = ((p.attr >> 8) & 15) + 1, ny = ((p.attr >> 12) & 15) + 1;
 			bool fx = p.attr & 0x20, fy = p.attr & 0x40;
 			int line = p.attr & 0x1f;
-			int rel = (line - C.pbase) & 31;
+			int rel = (line - pbase) & 31;
 			int slot = rel < C.pal_lines ? rel : 8 + (line & 7);
 			int base = p.code + ((yb & 0x6000) << 3);
 			for (int j = 0; j < ny; j++)
@@ -324,6 +387,7 @@ public:
 			uint8_t g = (uint8_t)(40 + v * 13); uint8_t *o = rgba + 4 * (s * 16 + v + 1); o[0] = g; o[1] = g; o[2] = (uint8_t)std::min(255, g + 30); o[3] = 255;
 		}
 		uint32_t pa = u32(C.pal + 4 * c.id) + C.pal_stride * idx;
+		if (is_partners(c)) pa = u32(C.pal + 4 * (89 + idx / 2)) + 0x60 * (idx & 1);
 		for (int l = 0; l < C.pal_lines; l++) for (int v = 0; v < 15; v++) put(l, v, u16(pa + 32 * l + 2 * v));
 		if (C.fx_pal) { int s = 8 + (C.fx_line & 7); for (int v = 0; v < 15; v++) put(s, v, u16(C.fx_pal + 2 * v)); }
 	}

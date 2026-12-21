@@ -24,7 +24,7 @@
 namespace fs = std::filesystem;
 bool mvc2_push_box(Game *g, int id, int stance, Box &out);
 
-static const char *VERSION = "0.10";
+static const char *VERSION = "0.11";
 
 static fs::path u8p(const std::string &s) { return fs::path((const char8_t *)s.c_str()); }
 static std::string p8(const fs::path &p) { return (const char *)p.u8string().c_str(); }
@@ -127,6 +127,7 @@ static void rebuild_move_names() {
 
 static void select_anim(int grp, int an) {
 	A.grp = grp; A.an = an; A.frame = 0; A.tick = 0; A.acc = 0; A.air_dirty = true;
+	if (G() && C()) { int p = G()->pal_for_group(*C(), grp); if (p >= 0 && p / 2 != A.pal / 2 && p + (A.pal & 1) < C()->npal) A.pal = p + (A.pal & 1); }
 }
 
 static void select_char(int ci) {
@@ -755,6 +756,38 @@ static std::string jstr(const nlohmann::ordered_json &v) {
 	return v.dump();
 }
 
+// Move data: extra game columns picked with + and - (the game being viewed is always the first column)
+static std::vector<std::string> g_extra_cols;
+static void game_column_picker() {
+	std::string cur = G()->json_name();
+	static bool env_done = false;
+	if (!env_done) { env_done = true; if (const char *e = getenv("FV_COLS")) { std::string t = e; size_t p0 = 0;
+		while (p0 <= t.size()) { size_t q = t.find(',', p0); if (q == std::string::npos) q = t.size(); if (q > p0) g_extra_cols.push_back(t.substr(p0, q - p0)); p0 = q + 1; } } }
+	ImGui::Text("Columns: %s", cur.c_str());
+	int del = -1;
+	for (int i = 0; i < (int)g_extra_cols.size(); i++) {
+		ImGui::PushID(5000 + i); ImGui::SameLine();
+		ImGui::SetNextItemWidth(90);
+		if (ImGui::BeginCombo("##gc", g_extra_cols[i].c_str())) {
+			for (auto &gp : A.games) { std::string n = gp->json_name(); if (n == cur) continue;
+				if (ImGui::Selectable(n.c_str(), n == g_extra_cols[i])) g_extra_cols[i] = n; }
+			ImGui::EndCombo();
+		}
+		ImGui::SameLine(); if (ImGui::SmallButton("-")) del = i;
+		if (ImGui::IsItemHovered()) ImGui::SetTooltip("Remove this column");
+		ImGui::PopID();
+	}
+	if (del >= 0) g_extra_cols.erase(g_extra_cols.begin() + del);
+	ImGui::SameLine();
+	if (ImGui::SmallButton("+")) {
+		std::string pick;
+		for (auto &gp : A.games) { std::string n = gp->json_name();
+			if (n != cur && std::find(g_extra_cols.begin(), g_extra_cols.end(), n) == g_extra_cols.end()) { pick = n; break; } }
+		if (!pick.empty()) g_extra_cols.push_back(pick);
+	}
+	if (ImGui::IsItemHovered()) ImGui::SetTooltip("Add a column for another game (pick it in the drop-down)");
+}
+
 static void show_move(const nlohmann::ordered_json &m) {
 	Game *g = G();
 	ImGui::TextColored(ImVec4(1, .85f, .45f, 1), "%s", m.value("name", std::string("?")).c_str());
@@ -776,10 +809,9 @@ static void show_move(const nlohmann::ordered_json &m) {
 		ImGui::Text("%s: %s", k.c_str(), jstr(kv.value()).c_str());
 	}
 	std::string cur = g->json_name();
-	auto game_cols = [&](const nlohmann::ordered_json &obj) {
-		std::vector<std::string> gs;
-		if (obj.contains(cur)) gs.push_back(cur);
-		for (auto &kv : obj.items()) if (kv.key() != cur) gs.push_back(kv.key());
+	auto game_cols = [&](const nlohmann::ordered_json &) {
+		std::vector<std::string> gs{cur};
+		for (auto &x : g_extra_cols) if (x != cur && std::find(gs.begin(), gs.end(), x) == gs.end()) gs.push_back(x);
 		return gs;
 	};
 	if (m.contains("frame_data") && m["frame_data"].is_object() && !m["frame_data"].empty()) {
@@ -1017,6 +1049,8 @@ static void tab_moves() {
 	if (!A.db.error.empty()) ImGui::TextColored(ImVec4(1, .5f, .4f, 1), "%s", A.db.error.c_str());
 	if (!A.mf) { ImGui::TextWrapped("No move table for %s. Put <character>_data.json files (like chunli_data.json) in the data folder.", c->name.c_str()); return; }
 	ImGui::TextDisabled("%s", A.mf->path.c_str());
+	ImGui::Separator();
+	game_column_picker();
 	ImGui::Separator();
 	auto &moves = A.mf->j["moves"];
 	Anim *a = AN();

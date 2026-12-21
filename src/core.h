@@ -65,6 +65,7 @@ public:
 	virtual void palette(Character &c, int idx, uint8_t rgba[256 * 4]) = 0;
 	virtual std::string sprite_label(uint32_t spr) const = 0;
 	virtual bool has_push_box() const { return false; }
+	virtual int pal_for_group(Character &, int) { return -1; }   // a group with its own colours (MvC1's special partners)
 	virtual const std::vector<uint8_t> *image() const { return nullptr; }   // the ROM's address space, when the reader keeps one
 	// the character's attack (hit data) rows, raw: MvC2 28 bytes each (little-endian file), CPS2 32 bytes
 	virtual bool hit_rows(Character &, std::vector<std::vector<uint8_t>> &) { return false; }
