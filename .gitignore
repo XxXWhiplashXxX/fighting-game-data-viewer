@@ -1,0 +1,9 @@
+build/
+out/
+*.zip
+*.exe
+*.png
+*.act
+*.air
+roms/
+export/

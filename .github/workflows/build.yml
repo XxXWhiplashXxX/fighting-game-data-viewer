@@ -1,0 +1,48 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Make a draft release with the exe"
+        type: boolean
+        default: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja git
+      - name: Configure
+        shell: msys2 {0}
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        shell: msys2 {0}
+        run: cmake --build build
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/FightingGameDataViewer/data | Out-Null
+          Copy-Item build/FightingGameDataViewer.exe out/FightingGameDataViewer/
+          Copy-Item README.md out/FightingGameDataViewer/
+          Copy-Item LICENSE out/FightingGameDataViewer/LICENSE.txt
+          Copy-Item data/*.json out/FightingGameDataViewer/data/ -ErrorAction SilentlyContinue
+          Compress-Archive -Path out/FightingGameDataViewer -DestinationPath FightingGameDataViewer-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FightingGameDataViewer-windows
+          path: FightingGameDataViewer-windows.zip
+      - name: Draft release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release create "v0.2-build${{ github.run_number }}" FightingGameDataViewer-windows.zip --draft --title "Fighting Game Data Viewer (build ${{ github.run_number }})" --notes "Windows build. Needs your own ROM zips; no game files are included."

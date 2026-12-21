@@ -1,0 +1,1 @@
+nlohmann/json is MIT licensed (see the notice at the top of third/json.hpp).
