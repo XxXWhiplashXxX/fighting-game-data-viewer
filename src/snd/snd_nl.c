@@ -16,6 +16,7 @@
 #include "snd.h"
 #include "snd_drv.h"
 #include "naomi_state.h"
+void s3l_state(STATE_ADD add);   /* snd_host.c: the streams' part of a saved state (none in the viewer) */
 
 #define NLSND_RAM 0xA0800000u
 #define NLSND_G2_BASE 0x5F800000u
