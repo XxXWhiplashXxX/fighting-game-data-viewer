@@ -90,9 +90,10 @@ Planned, not started yet:
 - Reading the older games' code to link more moves to their attack rows
 - "Probable" merges of the same move across games by close hit values
 - More games: KOF, all CPS2, CPS3 and NAOMI fighters, Samurai Shodown, The Last Blade, Art of Fighting,
-  Fatal Fury, Power Instinct, Rage of the Dragons, NeoGeo Battle Coliseum, SVC Chaos, SFA3 MAX, Breakers,
+  Fatal Fury, Power Instinct matrimelee sequel (forgot the name), Rage of the Dragons, NeoGeo Battle Coliseum, SVC Chaos, SFA3 MAX, Breakers revenge,
   Daraku Tenshi (maybe), Aggressors of Dark Kombat, World Heroes, Kizuna Encounter, Karnov's Revenge;
-  the 2D Arc System Works games (Guilty Gear, BlazBlue and the rest); maybe DBZ Extreme Butoden and the One Piece game
+  the 2D Arc System Works games (Guilty Gear, BlazBlue and the rest),
+  Jackie Chan: fists of fire, Killer Instinct 1 and 2, the Mortal Kombat series, Primal Rage 1 and 2; maybe DBZ Extreme Butoden and the One Piece game
 
 ## No game files here
 
