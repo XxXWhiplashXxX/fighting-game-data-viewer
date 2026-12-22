@@ -24,7 +24,7 @@
 namespace fs = std::filesystem;
 bool mvc2_push_box(Game *g, int id, int stance, Box &out);
 
-static const char *VERSION = "0.11.1";
+static const char *VERSION = "0.11.2";
 
 static fs::path u8p(const std::string &s) { return fs::path((const char8_t *)s.c_str()); }
 static std::string p8(const fs::path &p) { return (const char *)p.u8string().c_str(); }
@@ -530,6 +530,19 @@ static std::map<std::pair<int, int>, std::vector<std::string>> sound_uses(Charac
 	}
 	return m;
 }
+// the same, with where each one is, so the Sounds tab can jump to it
+struct SoundUse { int gi, ai, fi; std::string label; };
+static std::map<std::pair<int, int>, std::vector<SoundUse>> sound_use_links(Character &c) {
+	std::map<std::pair<int, int>, std::vector<SoundUse>> m;
+	for (int gi = 0; gi < (int)c.groups.size(); gi++) for (int ai = 0; ai < (int)c.groups[gi].anims.size(); ai++) {
+		auto &a = c.groups[gi].anims[ai];
+		for (size_t i = 0; i < a.frames.size(); i++) {
+			std::pair<int, int> k; if (!se_target(a.frames[i].se, c.id, k)) continue;
+			m[k].push_back({ gi, ai, (int)i, std::to_string(a.group) + "," + std::to_string(a.index) + (a.name.empty() ? "" : " " + a.name) + " frame " + std::to_string(i + 1) });
+		}
+	}
+	return m;
+}
 // a character's sounds as WAVs in dir/sounds, the common ones once in common_dir, and sounds.txt saying where each plays
 static int export_sounds_for(Game *g, Character *c, const std::string &dir, const std::string &common_dir) {
 	if (*g->sound_set()) {
@@ -616,8 +629,8 @@ static void tab_sounds() {
 	if (is_cps()) { tab_sounds_cps(); return; }
 	if (!sound_game()) { ImGui::TextWrapped("Sounds are MvC2's for now; the CPS2 games come next."); return; }
 	if (!sound_ready()) { ImGui::TextWrapped("MvC2's sound driver wasn't found in the ROM (the set needs mpr-23083.ic31 and mpr-23084.ic32s)."); return; }
-	static int cached_for = -1; static std::vector<int> mine, common; static std::map<std::pair<int, int>, std::vector<std::string>> uses;
-	if (cached_for != c->id + 1000 * A.gi) { cached_for = c->id + 1000 * A.gi; mine = mvc2snd::list(c->id); common = mvc2snd::list(-1); uses = sound_uses(*c); }
+	static int cached_for = -1; static std::vector<int> mine, common; static std::map<std::pair<int, int>, std::vector<SoundUse>> uses;
+	if (cached_for != c->id + 1000 * A.gi) { cached_for = c->id + 1000 * A.gi; mine = mvc2snd::list(c->id); common = mvc2snd::list(-1); uses = sound_use_links(*c); }
 	ImGui::TextWrapped("Played through MvC2's own sound driver from your ROM. Voices are %s's pack; common sounds are shared by everyone. Frames: the animation frames that ask for the sound (more are played from move code, which isn't listed).", c->name.c_str());
 	auto rows = [&](const char *id, const std::vector<int> &nos, int lt) {
 		if (!ImGui::BeginTable(id, 3, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) return;
@@ -630,9 +643,20 @@ static void tab_sounds() {
 			ImGui::PopID();
 			ImGui::TableNextColumn(); ImGui::Text("%s %d", lt < 0 ? "common" : "voice", no);
 			ImGui::TableNextColumn();
-			auto it = uses.find(k); std::string u;
-			if (it != uses.end()) for (size_t i = 0; i < it->second.size(); i++) u += (i ? "; " : "") + it->second[i];
-			ImGui::TextWrapped("%s", u.c_str());
+			auto it = uses.find(k);
+			if (it != uses.end()) {
+				ImGui::PushID(no + (lt < 0 ? 100000 : 0));
+				float right = ImGui::GetContentRegionAvail().x + ImGui::GetCursorScreenPos().x;
+				for (size_t i = 0; i < it->second.size(); i++) {
+					auto &u = it->second[i];
+					if (i) { float w = ImGui::CalcTextSize(u.label.c_str()).x + 12; ImGui::SameLine(); if (ImGui::GetCursorScreenPos().x + w > right) ImGui::NewLine(); }
+					ImGui::PushID((int)i);
+					if (ImGui::SmallButton(u.label.c_str())) { select_anim(u.gi, u.ai); A.frame = u.fi; A.jump_to_anim = true; }
+					if (ImGui::IsItemHovered()) ImGui::SetTooltip("Show this frame");
+					ImGui::PopID();
+				}
+				ImGui::PopID();
+			}
 		}
 		ImGui::EndTable();
 	};
