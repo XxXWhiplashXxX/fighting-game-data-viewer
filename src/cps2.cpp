@@ -2,6 +2,7 @@
 // and byte-swapped, are the 68000's data view. Graphics: LOAD64_WORD 13,15,17,19 / 14,16,18,20
 // then MAME's cps2 unshuffle on each 2 MB bank; 16x16 tiles, 4 planes, pen 15 clear.
 #include "core.h"
+#include "old_seen.h"
 #include <cstring>
 #include <algorithm>
 #include <set>
@@ -233,6 +234,9 @@ public:
 		}
 		int i = 0;
 		for (auto s : sprs) { c.sprites.push_back(s); c.sprite_no[s] = i++; }
+		// sounds seen on frames in play
+		for (auto &e : oldseen::snds) if (e.game && !strcmp(e.game, C.key) && e.ch == c.id && e.group < (int)c.groups.size())
+			for (auto &a : c.groups[e.group].anims) if (a.index == e.anim && e.frame < (int)a.frames.size()) a.frames[e.frame].cps_se = e.code;
 		if (is_partners(c)) {
 			partner_grp_bank.clear();
 			for (int g = 0; g < (int)c.groups.size(); g++) {

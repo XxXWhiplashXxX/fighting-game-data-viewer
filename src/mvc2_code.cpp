@@ -1,6 +1,7 @@
 #include "mvc2_code.h"
 #include "mvc2_links.h"
 #include "old_links.h"
+#include "old_seen.h"
 #include <cstdlib>
 #include <cstring>
 
@@ -59,11 +60,16 @@ std::string cancel_frames(const Anim &a, bool special) {
 }
 std::vector<int> old_rows_for_anim(const char *game, int ch, int group, int anim, std::string *name) {
 	for (auto &l : oldlk::links) if (l.game && !strcmp(l.game, game) && l.ch == ch && l.group == group && l.anim == anim) { if (name) *name = l.name; return parse_rows(l.rows); }
+	// rows seen set while the animation played (MAME play logs)
+	for (auto &l : oldseen::rows) if (l.game && !strcmp(l.game, game) && l.ch == ch && l.group == group && l.anim == anim) return parse_rows(l.rows);
 	return {};
 }
 std::vector<std::pair<int, int>> old_anims_for_row(const char *game, int ch, int row) {
 	std::vector<std::pair<int, int>> out;
 	for (auto &l : oldlk::links) if (l.game && !strcmp(l.game, game) && l.ch == ch) for (int r : parse_rows(l.rows)) if (r == row) { out.push_back({ l.group, l.anim }); break; }
+	for (auto &l : oldseen::rows) if (l.game && !strcmp(l.game, game) && l.ch == ch) for (int r : parse_rows(l.rows)) if (r == row) {
+		bool have = false; for (auto &o : out) if (o.first == l.group && o.second == l.anim) have = true;
+		if (!have) out.push_back({ l.group, l.anim }); break; }
 	return out;
 }
 }

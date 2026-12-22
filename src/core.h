@@ -20,6 +20,7 @@ struct Frame {
 	int boxrow = -1;        // row in the frame box table, -1 when the game has none
 	int atk_flag = -1;      // MvC2 frame byte 10 (cg_atck_flag): 0x80 attack out, 0x20 no chain/special/super cancel; -1 unknown
 	int se = 0;             // sound the frame asks for: MvC2 1-63 voice, 0x80+ common sound effect; 0 none
+	int cps_se = 0;         // CPS2: sound number seen asked for on this frame in play (player 1's), 0 none
 	std::vector<Box> boxes;
 	std::string raw;        // the frame's bytes in hex
 	uint32_t addr = 0;      // where the frame is

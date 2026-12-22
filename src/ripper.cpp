@@ -341,7 +341,16 @@ J build_char_json(std::vector<std::pair<Game *, Character *>> &where, const J *o
 			hit["name"] = def; todo.push_back(def);
 			J m; m["section"] = "Other rows (names to confirm)"; m["name"] = def; m["whiff_meter"] = whiff;
 			m["note"] = "Name to confirm. Rows are numbered by the game; this one isn't one of the normals.";
-			m["frame_data"] = J::object();
+			{	// the older games' animations seen setting this row in play
+				J fd = J::object();
+				for (auto *x : fg) {
+					auto oa = mvc2code::old_anims_for_row(x->g->key(), x->c->id, r);
+					if (oa.empty()) continue;
+					m[std::string(x->gi->key) + "_anim"] = J::array({ oa[0].first, oa[0].second });
+					J f = frame_data(*x->g, *x->c, oa[0].first, oa[0].second); if (!f.is_null()) fd[x->gi->jname] = f;
+				}
+				m["frame_data"] = fd;
+			}
 			m["hits"] = J::array({ hit });
 			moves.push_back(m);
 		}

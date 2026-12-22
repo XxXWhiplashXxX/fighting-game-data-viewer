@@ -24,7 +24,7 @@
 namespace fs = std::filesystem;
 bool mvc2_push_box(Game *g, int id, int stance, Box &out);
 
-static const char *VERSION = "0.11.2";
+static const char *VERSION = "0.12.1";
 
 static fs::path u8p(const std::string &s) { return fs::path((const char8_t *)s.c_str()); }
 static std::string p8(const fs::path &p) { return (const char *)p.u8string().c_str(); }
@@ -588,18 +588,45 @@ static int export_sounds_for(Game *g, Character *c, const std::string &dir, cons
 static void tab_sounds_cps() {
 	if (!cps_sound_ready(G())) { ImGui::TextWrapped("This set's sound ROMs weren't found (it needs the .01/.02 sound program and the .11m/.12m QSound samples)."); return; }
 	const char *set = G()->sound_set(); int n = cpssnd::count(set);
-	ImGui::TextWrapped("Played through %s's own Z80 sound driver and a QSound emulation, from your ROM. The game asks for sounds by number (%d numbers; the low ones are music, then voices and effects). Which character a number belongs to isn't known yet: the older games pick their sounds in code, not in the animation frames. Numbers that make no sound show as silent when played.", G()->json_name(), n);
+	ImGui::TextWrapped("Played through %s's own Z80 sound driver and a QSound emulation, from your ROM. The game asks for sounds by number (%d numbers; the low ones are music, then voices and effects). 'Frames that play it' lists this character's frames seen asking for the number in fights run in MAME (rare moves may be missing). Numbers that make no sound show as silent when played.", G()->json_name(), n);
 	ImGui::TextDisabled("> plays up to 6 seconds; Long plays up to 3 minutes (music loops, so it runs the whole time).");
-	if (!ImGui::BeginTable("cps", 3, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit)) return;
+	// this character's frames that were seen asking for each number
+	static const Character *for_c = nullptr; static std::map<int, std::vector<SoundUse>> uses;
+	Character *c = C();
+	if (c != for_c) {
+		for_c = c; uses.clear();
+		if (c) for (int gi = 0; gi < (int)c->groups.size(); gi++) for (int ai = 0; ai < (int)c->groups[gi].anims.size(); ai++) {
+			auto &a = c->groups[gi].anims[ai];
+			for (size_t i = 0; i < a.frames.size(); i++) if (a.frames[i].cps_se > 0)
+				uses[a.frames[i].cps_se].push_back({ gi, ai, (int)i, std::to_string(a.group) + "," + std::to_string(a.index) + (a.name.empty() ? "" : " " + a.name) + " frame " + std::to_string(i + 1) });
+		}
+	}
+	static bool mine_only = true;
+	ImGui::Checkbox("Only this character's sounds", &mine_only);
+	ImGui::SameLine(); ImGui::TextDisabled("(%d seen on %s's frames in play)", (int)uses.size(), c ? c->name.c_str() : "?");
+	std::vector<int> list;
+	if (mine_only) for (auto &u : uses) list.push_back(u.first); else for (int no = 0; no < n; no++) list.push_back(no);
+	if (!ImGui::BeginTable("cps", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit)) return;
 	ImGui::TableSetupScrollFreeze(0, 1);
-	ImGui::TableSetupColumn("Play"); ImGui::TableSetupColumn("Long"); ImGui::TableSetupColumn("Sound number", ImGuiTableColumnFlags_WidthStretch);
+	ImGui::TableSetupColumn("Play"); ImGui::TableSetupColumn("Long"); ImGui::TableSetupColumn("Sound number"); ImGui::TableSetupColumn("Frames that play it", ImGuiTableColumnFlags_WidthStretch);
 	ImGui::TableHeadersRow();
-	ImGuiListClipper clip; clip.Begin(n);
-	while (clip.Step()) for (int no = clip.DisplayStart; no < clip.DisplayEnd; no++) {
+	for (int no : list) {
 		ImGui::TableNextRow(); ImGui::PushID(no);
 		ImGui::TableNextColumn(); if (ImGui::SmallButton(">")) play_sound({ -100, no });
 		ImGui::TableNextColumn(); if (ImGui::SmallButton("Long")) play_sound({ -101, no });
 		ImGui::TableNextColumn(); ImGui::Text("%03X (%d)", no, no);
+		ImGui::TableNextColumn();
+		auto it = uses.find(no);
+		if (it != uses.end()) {
+			float right = ImGui::GetContentRegionAvail().x + ImGui::GetCursorScreenPos().x;
+			for (size_t i = 0; i < it->second.size(); i++) {
+				auto &u = it->second[i];
+				if (i) { float w = ImGui::CalcTextSize(u.label.c_str()).x + 12; ImGui::SameLine(); if (ImGui::GetCursorScreenPos().x + w > right) ImGui::NewLine(); }
+				ImGui::PushID((int)i);
+				if (ImGui::SmallButton(u.label.c_str())) { select_anim(u.gi, u.ai); A.frame = u.fi; A.jump_to_anim = true; }
+				ImGui::PopID();
+			}
+		}
 		ImGui::PopID();
 	}
 	ImGui::EndTable();
@@ -687,6 +714,11 @@ static void tab_frame() {
 	}
 	if (!is_mvc2()) {
 		std::string nm; auto rows = mvc2code::old_rows_for_anim(G()->key(), C()->id, a->group, a->index, &nm);
+		if (nm.empty() && !rows.empty()) {
+			std::string rs; for (int r : rows) { char b[8]; snprintf(b, sizeof b, "%02X", r); rs += (rs.empty() ? "" : ", ") + std::string(b); }
+			ImGui::PushTextWrapPos(0); ImGui::TextColored(ImVec4(.75f, .85f, 1, 1), "Attack rows seen in play: %s", rs.c_str()); ImGui::PopTextWrapPos();
+			if (ImGui::IsItemHovered()) ImGui::SetTooltip("Rows the game set while this animation played, logged from fights run in MAME.");
+		}
 		if (!nm.empty()) {
 			std::string rs; for (int r : rows) { char b[8]; snprintf(b, sizeof b, "%02X", r); rs += (rs.empty() ? "" : ", ") + std::string(b); }
 			ImGui::PushTextWrapPos(0); ImGui::TextColored(ImVec4(.75f, .85f, 1, 1), "Same timing as MvC2's copy: %s%s%s", nm.c_str(), rs.empty() ? "" : ", attack rows ", rs.c_str()); ImGui::PopTextWrapPos();
@@ -721,6 +753,11 @@ static void tab_frame() {
 		ImGui::SameLine(); ImGui::TextColored(ImVec4(1, .8f, .3f, 1), "plays %s%s", f.se >= 0x80 ? "common " : "", se_label(f.se).c_str());
 		std::pair<int, int> k;
 		if (sound_game() && se_target(f.se, C()->id, k)) { ImGui::SameLine(); if (ImGui::SmallButton("Play")) play_sound(k); }
+	}
+	if (f.cps_se > 0) {
+		ImGui::SameLine(); ImGui::TextColored(ImVec4(1, .8f, .3f, 1), "plays sound %03X", f.cps_se);
+		if (ImGui::IsItemHovered()) ImGui::SetTooltip("Seen asked for on this frame in fights run in MAME.");
+		if (cps_sound_ready(G())) { ImGui::SameLine(); if (ImGui::SmallButton("Play")) play_sound({ -100, f.cps_se }); }
 	}
 	if (f.atk_flag >= 0 && f.atk_flag & 0xe0) {
 		ImGui::TextDisabled("Attack flag %02X: %s%s", f.atk_flag, (f.atk_flag & 0x80) ? "attack phase" : (f.atk_flag & 0x40) ? "recovery phase" : "", (f.atk_flag & 0x20) ? ", no cancels" : ", cancels allowed");
@@ -1679,6 +1716,13 @@ int main(int argc, char **argv) {
 			std::string dir = nx(), gk = nx(), err; int ci = atoi(nx().c_str()); int gi = game_index(gk.c_str());
 			auto &g = A.games[gi]; if (!g->open(dir, err)) return 1; auto &c = g->chars[ci]; g->load(c);
 			for (auto &G : c.groups) for (auto &a : G.anims) for (size_t i = 0; i < a.frames.size(); i++) printf("%d,%d,%zu dur=%d %s\n", a.group, a.index, i, a.frames[i].dur, a.frames[i].raw.c_str());
+			return 0;
+		}
+		else if (k == "--framemap") {
+			// --framemap ROMDIR GAME: every frame's address: id group index frame addr
+			std::string dir = nx(), gk = nx(), err; int gi = game_index(gk.c_str());
+			auto &g = A.games[gi]; if (!g->open(dir, err)) return 1;
+			for (auto &c : g->chars) { g->load(c); for (auto &G : c.groups) for (auto &a : G.anims) for (size_t i = 0; i < a.frames.size(); i++) printf("%d %d %d %zu %x\n", c.id, a.group, a.index, i, a.frames[i].addr); }
 			return 0;
 		}
 		else if (k == "--nobox") for (auto &b : A.show_box) b = false;
