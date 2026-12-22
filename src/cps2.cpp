@@ -297,7 +297,7 @@ public:
 
 	// MvC1's id 0 holds the special partners: one animation group each, their own colours
 	// (palette table entry 89 + group; the game puts them in lines 6-8) and their own tile bank (picked by look, see partner_bank)
-	bool is_partners(const Character &c) const { return C.mvc1_groups && c.id == 0; }
+	bool is_partners(const Character &c) const { return !strcmp(C.key, "mvc1") && c.id == 0; }
 	std::map<uint32_t, int> spr_bank;
 	std::vector<int> partner_grp_bank;
 

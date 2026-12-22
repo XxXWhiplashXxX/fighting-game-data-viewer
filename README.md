@@ -61,6 +61,7 @@ and the Frame tab then shows the on-screen startup, active and recovery at that 
 
 The `data` folder next to the program holds move tables like `chunli_data.json`
 (change it with **Folders > Data folder**). **Export > Create data files** builds them from the ROMs.
+The matching web pages (open them in a browser) are in `Character Data HTMLS`.
 
 - A move is linked to an animation by `"mvc2_anim": [group, number]` (also `mvc1_anim`, `xvsf_anim`,
   `mshvsf_anim`, `msh_anim`, `cota_anim`; XvSF and MSHvSF fall back to `mvc1_anim`).
