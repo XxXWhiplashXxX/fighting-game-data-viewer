@@ -17,6 +17,37 @@ for key,(lg,p2,off) in G.items():
     for l in open(f'/tmp/pt/fm/{key}.txt'):
         i,g,n,f,a=l.split(); fm[int(a,16)].append((int(i),int(g),int(n),int(f)))
     rows=collections.defaultdict(collections.Counter); snds=collections.defaultdict(collections.Counter)
+    # new logs (l2_*): every object, with animation starts (A obj id g n) to place rows set when a projectile spawns
+    import os
+    l2=f'/tmp/pt/l2_{lg}.txt'
+    if os.path.exists(l2):
+        last={}; pend={}
+        for line in open(l2):
+            parts=line.rstrip('\n').split(' ',1)
+            if len(parts)<2: continue
+            fr=int(parts[0]); seen=set()
+            for ev in parts[1].split(' | '):
+                t=ev.split()
+                if t[0]=='A' and len(t)==5:
+                    b=t[1]; k3=(int(t[2])//2,int(t[3])//2,int(t[4])//2); last[b]=k3
+                    for r,f0 in pend.pop(b,[]):
+                        if fr-f0<=2: rows[k3][r]+=1
+                elif t[0]=='R' and len(t)>=7:
+                    b=t[1]; cid=int(t[2])//2; fp=int(t[5],16); r=int(t[6])
+                    if (b,r) in seen: continue
+                    seen.add((b,r))
+                    c=[x for x in fm.get(fp,[]) if x[0]==cid]
+                    if c:
+                        for x in c: rows[x[:3]][r]+=1
+                    else: pend.setdefault(b,[]).append((r,fr))
+                elif t[0]=='S' and len(t)>=7:
+                    b=t[1]; cid=int(t[2])//2; side=int(t[3]); fp=int(t[5],16); v=int(t[6],16)
+                    if v<0x100 or v>=0xff00: continue
+                    if side and v>=off+0x100: v-=off
+                    if ('S',b,v) in seen: continue
+                    seen.add(('S',b,v))
+                    for x in fm.get(fp,[]):
+                        if x[0]==cid: snds[x][v]+=1
     for fn in glob.glob(f'/tmp/pt/log_{lg}_*.txt'):
         for line in open(fn):
             parts=line.rstrip('\n').split(' ',1)
@@ -77,6 +108,7 @@ for key,(lg,p2,off) in G.items():
     stats.append(f'{key}: code pass agrees with the fights on {agree}/{tot} animations; adds rows to {added_r}, sounds to {added_s}')
     nr=ns=0
     for k in sorted(rows):
+        if k not in exist: continue
         c=rows[k]; N=sum(c.values())
         keep=sorted(r for r,m in c.items() if (m>=2 or N==1) and m>=0.15*N)
         if not keep or len(keep)>8: continue

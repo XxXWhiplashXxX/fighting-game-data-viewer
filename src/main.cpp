@@ -24,7 +24,7 @@
 namespace fs = std::filesystem;
 bool mvc2_push_box(Game *g, int id, int stance, Box &out);
 
-static const char *VERSION = "0.12.1";
+static const char *VERSION = "0.13";
 
 static fs::path u8p(const std::string &s) { return fs::path((const char8_t *)s.c_str()); }
 static std::string p8(const fs::path &p) { return (const char *)p.u8string().c_str(); }

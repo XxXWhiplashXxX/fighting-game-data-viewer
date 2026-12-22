@@ -10,10 +10,24 @@ local RECS={}; for i=0,NR-1 do RECS[#RECS+1]=RB+0x400*i end
 local rowhit={}
 local snd={}
 local function rec_of(a6) for _,b in ipairs(RECS) do if a6==b then return b end end return nil end
-TAP1=sp:install_write_tap(RB,RB+0x400*NR-1,"rows",function(off,data,mask)
-  local b=off & 0xfffc00; local o=off-b
-  if o==ROWO then rowhit[b]=true end
+local ROWLO=ROWO & 0xff
+local objs={}
+for _,b in ipairs(RECS) do objs[b]=true end
+TAP1=sp:install_write_tap(0xff3000,0xffdfff,"rows",function(off,data,mask)
+  local x=off-ROWO
+  if x==(cpu.state["A6"].value & 0xffffff) or x==(cpu.state["A0"].value & 0xffffff) or x==(cpu.state["A4"].value & 0xffffff) then rowhit[x]=true end
 end)
+local animev={}
+local ops=cpu.spaces["opcodes"]
+local function onanim()
+  local a6=cpu.state["A6"].value & 0xffffff
+  objs[a6]=true
+  animev[#animev+1]=string.format("A %x %d %d %d",a6,sp:read_u16(a6+IDO),cpu.state["D0"].value & 0xff,cpu.state["D1"].value & 0xff)
+end
+local AN={}
+for w in string.gmatch(os.getenv("FV_ANIM") or "135e6,1361e","[^,]+") do AN[#AN+1]=tonumber(w,16) end
+TAPA={}
+for i,a in ipairs(AN) do TAPA[i]=ops:install_read_tap(a,a+1,"an"..i,function(off,data,mask) if off==a then onanim() end return data end) end
 TAP2=sp:install_write_tap(QB,QB+0x3ff,"snd",function(off,data,mask)
   local a6=cpu.state["A6"].value & 0xffffff; local d1=cpu.state["D1"].value
   snd[#snd+1]={a6,d1 & 0xffff}
@@ -62,15 +76,16 @@ emu.register_frame_done(function()
   end
   -- log
   local ev={}
-  for _,b in ipairs(RECS) do
+  for _,e in ipairs(animev) do ev[#ev+1]=e end
+  animev={}
+  for b,_ in pairs(rowhit) do
     local id=sp:read_u16(b+IDO)
     local g=sp:read_u8(b+0x60); local n=sp:read_u8(b+0x61); local fp=sp:read_u32(b+0x34)
-    if rowhit[b] then ev[#ev+1]=string.format("R %x %d %d %d %x %d",b,id,g,n,fp,sp:read_u8(b+ROWO)) end
+    ev[#ev+1]=string.format("R %x %d %d %d %x %d",b,id,g,n,fp,sp:read_u8(b+ROWO))
   end
   for _,e in ipairs(snd) do
-    local b=rec_of(e[1])
-    if b then ev[#ev+1]=string.format("S %x %d %d %d %x %x",b,sp:read_u16(b+IDO),sp:read_u8(b+0x60),sp:read_u8(b+0x61),sp:read_u32(b+0x34),e[2])
-    else ev[#ev+1]=string.format("S %x - - - - %x",e[1],e[2]) end
+    local b=e[1]
+    if b>=0xff0000 then ev[#ev+1]=string.format("S %x %d %d %d %x %x",b,sp:read_u16(b+IDO),sp:read_u8(b+2),0,sp:read_u32(b+0x34),e[2]) end
   end
   if #ev>0 then out:write(f," ",table.concat(ev," | "),"\n") end
   rowhit={}; snd={}

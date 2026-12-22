@@ -14,7 +14,7 @@ def owner(a):
     return starts[i][1] if i>=0 else []
 imm=re.compile(r'^#\$([0-9a-f]+), (d[0-7])$')
 res=collections.defaultdict(lambda:{'anims':[],'rows':[],'snds':[]})
-seg=None; regs={}
+seg=None; regs={}; alt={}; last_bcc=False
 lo,hi=cfg['lo'],cfg['hi']
 out=[]
 def flush():
@@ -22,11 +22,29 @@ def flush():
 for a in ks:
     if a<lo or a>=hi: continue
     s,m,o=ins[a]
-    if seg is None: seg={'start':a,'anims':[],'rows':[],'snds':[]}; regs={}
+    if seg is None: seg={'start':a,'anims':[],'rows':[],'snds':[]}; regs={}; alt={}; last_bcc=False
     mm=imm.match(o)
-    if m in('moveq','move.w','move.l','move.b') and mm: regs[mm.group(2)]=int(mm.group(1),16)
-    elif m.startswith('move') and o.endswith(', d0'): regs.pop('d0',None)
-    elif m.startswith('move') and o.endswith(', d1'): regs.pop('d1',None)
+    if m in('moveq','move.w','move.l','move.b') and mm:
+        rg=mm.group(2); v=int(mm.group(1),16)
+        # a second constant right after a conditional branch: either value can be the one used
+        if rg in regs and last_bcc and alt.get(rg) is not None: alt[rg]=alt[rg]+[v]
+        else: alt[rg]=[v]
+        regs[rg]=v
+    elif m in('addi.b','addi.w','addq.b','addq.w') and re.match(r'^#\$([0-9a-f]+), (d[0-7])$',o):
+        t2=re.match(r'^#\$([0-9a-f]+), (d[0-7])$',o); rg=t2.group(2)
+        if rg not in regs: alt[rg]=[int(t2.group(1),16)+k for k in range(3)]; regs[rg]=alt[rg][0]   # base + strength (0-2)
+        else: regs[rg]+=int(t2.group(1),16); alt[rg]=[regs[rg]]
+    elif m in('move.w','move.b') and re.match(r'^\$([0-9a-f]+)\(pc, d[0-7]\.w\), (d[0-7])$',o):
+        t2=re.match(r'^\$([0-9a-f]+)\(pc, d[0-7]\.w\), (d[0-7])$',o); tb=int(t2.group(1),16); rg=t2.group(2)
+        sz=2 if m=='move.w' else 1
+        vals=[PROG[tb+sz*k+sz-1] for k in range(0,6,2 if sz==1 else 1)][:3] if tb+8<len(PROG) else []
+        if sz==2: vals=[struct.unpack('>H',PROG[tb+2*k:tb+2*k+2])[0] for k in range(3)] if tb+8<len(PROG) else []
+        regs.pop(rg,None); alt[rg]=vals or None
+    elif m.startswith(('move','lsr','lsl','add','sub','and','or','ext','clr')) and re.search(r', (d[0-7])$',o):
+        rg=re.search(r', (d[0-7])$',o).group(1)
+        if not (m.startswith(('lsr','lsl','ext')) and rg not in regs): regs.pop(rg,None)
+        if m.startswith('move'): alt[rg]=None
+    last_bcc = m.startswith('b') and m[:3] in ('beq','bne','bcc','bcs','bpl','bmi','bge','blt','bgt','ble','bhi','bls') or (last_bcc and m in('moveq',))
     tgt=None
     t=re.match(r'^\$([0-9a-f]+)(\.l|\.w)?$',o)
     if t: tgt=int(t.group(1),16)
@@ -39,8 +57,10 @@ for a in ks:
         if a2+sz<=len(PROG): seg['snds'].append(struct.unpack('>H',PROG[a2+sz-2:a2+sz])[0])
     r=re.match(r'^(#\$([0-9a-f]+)|(d[0-7])), \$%x\(a6\)$'%ROWO,o)
     if m=='move.b' and r:
-        v=int(r.group(2),16) if r.group(2) else regs.get(r.group(3))
-        if v is not None: seg['rows'].append(v&0xff)
+        if r.group(2): seg['rows'].append(int(r.group(2),16)&0xff)
+        else:
+            vs=alt.get(r.group(3)) or ([regs[r.group(3)]] if r.group(3) in regs else [])
+            for v in vs: seg['rows'].append(v&0xff)
     if m in('rts','rte','jmp'):
         seg['own']=owner(seg['start']); flush(); seg=None
 links=[]

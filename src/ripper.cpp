@@ -338,19 +338,29 @@ J build_char_json(std::vector<std::pair<Game *, Character *>> &where, const J *o
 				}
 			}
 			std::string def = std::string("Row ") + rowname(r) + (several ? " (" + famlabel + " numbering)" : "");
-			hit["name"] = def; todo.push_back(def);
 			J m; m["section"] = "Other rows (names to confirm)"; m["name"] = def; m["whiff_meter"] = whiff;
 			m["note"] = "Name to confirm. Rows are numbered by the game; this one isn't one of the normals.";
-			{	// the older games' animations seen setting this row in play
+			std::string tname;   // a name from MvC2's copy of the animation (same frame timing)
+			{	// the older games' animations that set this row (seen in play or found in their code)
 				J fd = J::object();
 				for (auto *x : fg) {
 					auto oa = mvc2code::old_anims_for_row(x->g->key(), x->c->id, r);
 					if (oa.empty()) continue;
 					m[std::string(x->gi->key) + "_anim"] = J::array({ oa[0].first, oa[0].second });
 					J f = frame_data(*x->g, *x->c, oa[0].first, oa[0].second); if (!f.is_null()) fd[x->gi->jname] = f;
+					for (auto &an : oa) { std::string n; mvc2code::old_rows_for_anim(x->g->key(), x->c->id, an.first, an.second, &n); if (tname.empty() && !n.empty()) tname = n; }
 				}
 				m["frame_data"] = fd;
 			}
+			if (!tname.empty()) {
+				hit["name"] = tname;
+				m["section"] = "Specials, supers and other moves (named from the MvC2 code)"; m["name"] = tname;
+				m["note"] = std::string("Row ") + rowname(r) + " (" + famlabel + " numbering): the game sets it during an animation with the same timing as MvC2's " + tname + ", so it's probably that move. Check the values.";
+				m["hits"] = J::array({ hit }); m["_fam"] = fam;
+				moves.push_back(m);
+				continue;
+			}
+			hit["name"] = def; todo.push_back(def);
 			m["hits"] = J::array({ hit });
 			moves.push_back(m);
 		}
