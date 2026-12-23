@@ -15507,5 +15507,60 @@
     }
    ]
   }
+ ],
+ "sections": [
+  {
+   "title": "What the mod changes",
+   "note": "The mod's current change list (23 December 2026). The per-game numbers are each original game's own and don't include these changes. \"This game\" means MvC2.",
+   "columns": [
+    "Change"
+   ],
+   "rows": [
+    {
+     "name": "His step punch is forward + MP and his hop kick forward + MK, as in the first Marvel vs. Capcom. Forward + HP and forward + HK are his normal HP and HK.",
+     "cells": []
+    },
+    {
+     "name": "His medium specials are back: Hadouken and Tatsumaki, on the ground and in the air, and Shoryuken, between the light and the heavy.",
+     "cells": []
+    },
+    {
+     "name": "Forward or back + MP or MK next to the opponent throws. In the air, MP or HP does, not HK.",
+     "cells": []
+    },
+    {
+     "name": "Each attack takes the best of MvC1, X-Men vs. Street Fighter and Marvel Super Heroes vs. Street Fighter: the most damage, the shortest start-up, recovery and hit stop, the longest block stun and, except for knockdowns, the least knockback. His animations, hitboxes and hit stun stay MvC2's, and so do the timings of his air normals, step punch and hop kick. (His air normals and standing MP no longer have version 1.4's own changes.)",
+     "cells": []
+    },
+    {
+     "name": "His throws and his medium and heavy Shoryuken hit harder, as in X-Men vs. Street Fighter. Shoryuken and his air Hadoukens recover faster, and Shoryuken and Tatsumaki on the ground build more meter when used.",
+     "cells": []
+    },
+    {
+     "name": "Shinkuu Hadouken hits harder and more often, and recovers faster in the air. Shinkuu Tatsumaki does the damage it did in MvC1.",
+     "cells": []
+    },
+    {
+     "name": "Air MP pops the opponent up, as in the older games.",
+     "cells": []
+    },
+    {
+     "name": "His assists are Shoryuken, Hadouken and Tatsumaki, all medium.",
+     "cells": []
+    },
+    {
+     "name": "His launcher, chains, snapback and other air knockback stay MvC2's.",
+     "cells": []
+    },
+    {
+     "name": "Ken and Akuma mode are left out.",
+     "cells": []
+    },
+    {
+     "name": "Jumping attacks other than air MP knock back an opponent in the air as in MvC2, so air combos work as before.",
+     "cells": []
+    }
+   ]
+  }
  ]
 }

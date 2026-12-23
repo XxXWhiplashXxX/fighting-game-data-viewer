@@ -23518,6 +23518,67 @@
  ],
  "sections": [
   {
+   "title": "What the mod changes",
+   "note": "The mod's current change list (23 December 2026). The per-game numbers are each original game's own and don't include these changes. \"This game\" means MvC2.",
+   "columns": [
+    "Change"
+   ],
+   "rows": [
+    {
+     "name": "His medium specials are back, as in the first Marvel vs. Capcom: Tornado Claw, Berserker Barrage and Berserker Slash with MP.",
+     "cells": []
+    },
+    {
+     "name": "LP, LP is back: a second jab of its own, standing and crouching.",
+     "cells": []
+    },
+    {
+     "name": "MP, standing or in any jump, keeps swinging for as long as you press it, even on a whiff.",
+     "cells": []
+    },
+    {
+     "name": "HP chains into HK again, on the ground and in the air.",
+     "cells": []
+    },
+    {
+     "name": "Drill Claw is any punch and any kick of different strengths together: LK+MP, MK+HP, HK+LP, LP+MK, MP+HK or HP+LK.",
+     "cells": []
+    },
+    {
+     "name": "His dive kick is a medium, down + MK high in the air, not down + HK. It falls as fast as in that game and still has to be blocked standing.",
+     "cells": []
+    },
+    {
+     "name": "Crouching MK hits harder and no longer knocks down, as in that game.",
+     "cells": []
+    },
+    {
+     "name": "Forward or back + MP next to the opponent throws, on the ground and in the air.",
+     "cells": []
+    },
+    {
+     "name": "He is the strong one of the two Wolverines: each attack does the most damage either of them has in MvC2, MvC1, X-Men vs. Street Fighter or Marvel Super Heroes vs. Street Fighter. His start-ups and recoveries stay MvC2's.",
+     "cells": []
+    },
+    {
+     "name": "Each attack also takes the best meter, hit stop and block stun of those games and, except for knockdowns, the least knockback. His animations, hitboxes and hit stun stay MvC2's.",
+     "cells": []
+    },
+    {
+     "name": "His Berserker Barrage and Tornado Claw assists are the medium versions. Drill Claw has no strengths, so that assist is the same.",
+     "cells": []
+    },
+    {
+     "name": "His launcher, chains and snapback stay MvC2's.",
+     "cells": []
+    },
+    {
+     "name": "Jumping attacks knock back an opponent in the air as in MvC2, so air combos work as before.",
+     "cells": []
+    }
+   ]
+  },
+  {
    "title": "Engine numbers",
    "note": "",
    "columns": [],

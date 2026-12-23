@@ -7340,5 +7340,48 @@
     }
    ]
   }
+ ],
+ "sections": [
+  {
+   "title": "What the mod changes",
+   "note": "The mod's current change list (23 December 2026). The per-game numbers are each original game's own and don't include these changes. \"This game\" means MvC2.",
+   "columns": [
+    "Change"
+   ],
+   "rows": [
+    {
+     "name": "Eternal Slumber, her level 3 super from the first Marvel vs. Capcom, is back: LP, MK, back, MP, HK on the ground. She blows a heart that can't be blocked, and if it hits, the curtain closes on the two of them. Lilith and the bed of bats are there too, and so are the hearts that beat over the curtain. With the medium buttons off it is LP, LP, forward, LK, HP. It costs three levels, hit or not. When it hits, the opponent stays down until she can move, and can't roll, tech or mash out of it. Its piano and voice aren't in MvC2: put your own mvsc.zip (the first Marvel vs. Capcom) in the roms folder and the game plays them from it. Without it that part is quiet, and everything else is the same.",
+     "cells": []
+    },
+    {
+     "name": "Her medium specials are back, as in that game: Soul Fist and Shadow Blade with MP, on the ground and in the air.",
+     "cells": []
+    },
+    {
+     "name": "Shell Kick is down + MK in the air, not down, down-back, back + kick, and still kicks up to three times if it keeps hitting.",
+     "cells": []
+    },
+    {
+     "name": "Forward or back + MP or MK next to the opponent throws, and forward or back + MP in the air.",
+     "cells": []
+    },
+    {
+     "name": "Each attack does the most damage of the first Marvel vs. Capcom and MvC2: her normals, Finishing Shower and the last hits of Darkness Illusion in the air hit harder. She wasn't in the games before that one. Her animations, timings, hitboxes and hit stun stay MvC2's.",
+     "cells": []
+    },
+    {
+     "name": "Her assists are the medium Shadow Blade, the medium Soul Fist and Vector Drain, her command grab, in place of a second Soul Fist.",
+     "cells": []
+    },
+    {
+     "name": "Her launcher, chains, air knockback and snapback stay MvC2's.",
+     "cells": []
+    },
+    {
+     "name": "Jumping attacks knock back an opponent in the air as in MvC2, so air combos work as before.",
+     "cells": []
+    }
+   ]
+  }
  ]
 }
